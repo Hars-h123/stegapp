@@ -1,1 +1,1 @@
-web: gunicorn app:app
+web: gunicorn "app:app" --worker-class gthread --workers 2 --threads 4 --timeout 120 --graceful-timeout 30 --max-requests 400 --max-requests-jitter 80 --access-logfile - --error-logfile - --log-level info

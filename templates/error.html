@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ status }} — StegApp{% endblock %}
+
+{% block content %}
+<div class="center-page">
+  <div>
+    <span class="center-page__icon" aria-hidden="true">
+      {% if status == 404 %}
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.4 4.4"/>
+      </svg>
+      {% else %}
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 8.6v4.8M12 16.6v.2"/><path d="M12 3.4 21 19.6H3z"/>
+      </svg>
+      {% endif %}
+    </span>
+
+    <h1>{% if status == 404 %}Page not found{% elif status == 429 %}Slow down a moment{% else %}Something went wrong{% endif %}</h1>
+
+    <p>{{ message }}</p>
+    <p class="status-code">Error {{ status }} · {{ code }}</p>
+
+    <div class="center-page__actions">
+      <a class="btn btn--primary" href="/">Back to home</a>
+      <a class="btn btn--ghost" href="/encode">Encode a secret</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
