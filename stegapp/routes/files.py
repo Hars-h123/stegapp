@@ -28,7 +28,14 @@ def download(token: str):
 
     response = send_file(
         io.BytesIO(blob),
-        mimetype=artifact.mime or "application/octet-stream",
+        mimetype=(
+    "application/zip"
+    if (artifact.mime or "").lower() in (
+        "application/x-zip-compressed",
+        "application/zip",
+    )
+    else artifact.mime or "application/octet-stream"
+),
         as_attachment=as_attachment,
         download_name=artifact.filename,
         max_age=0,
