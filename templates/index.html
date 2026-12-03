@@ -1,126 +1,273 @@
-{% extends "base.html" %} 
+{% extends "base.html" %}
+
+{% block title %}StegApp — Hide encrypted messages inside ordinary images{% endblock %}
+
 {% block content %}
 
-<!-- HERO -->
+<section class="hero">
+  <div class="hero__grid">
+    <div class="hero__copy">
+      <span class="hero__eyebrow">
+        <span class="dot" aria-hidden="true"></span>
+        AES-256-GCM · Argon2id · LSB steganography
+      </span>
 
-<section class="text-center py-32">
-  <h1 class="text-5xl sm:text-6xl font-extrabold mb-6">
-    Securely Hide Messages Inside Images
+      <h1>Hide a secret inside a photo that looks completely ordinary.</h1>
 
-    <br />
+      <p class="hero__lead">
+        StegApp encrypts your message or file, then hides it in the pixels of an image.
+        The picture still looks normal. Only someone with the password — and the real
+        image, unchanged — can bring the content back.
+      </p>
 
-    <span class="text-indigo-600"> with StegApp </span>
-  </h1>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="/encode">
+          Encode a secret
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </a>
+        <a class="btn btn--ghost btn--lg" href="/decode">Decode an image</a>
+      </div>
 
-  <p class="text-gray-600 text-lg max-w-2xl mx-auto mb-12">
-    Encrypt your message and hide it invisibly inside images using modern
-    cryptography and steganography.
-  </p>
+      <div class="hero__chips">
+        <span class="chip">Text &amp; files</span>
+        <span class="chip">Nothing stored on a database</span>
+        <span class="chip">Links expire automatically</span>
+        <span class="chip">Lossless PNG output</span>
+      </div>
+    </div>
 
-  <!-- encryption animation -->
+    <div class="hero__visual" aria-hidden="true">
+      <div class="mock">
+        <div class="mock__bar">
+          <span class="mock__dots"><i></i><i></i><i></i></span>
+          <span class="mock__file">holiday.png</span>
+        </div>
+        <div class="mock__body">
+          <div class="mock__image">
+            <img src="{{ url_for('static', filename='sample_images/sample2.png') }}"
+                 alt="" loading="eager" width="640" height="400">
+            <span class="mock__scan"></span>
+          </div>
+          <div class="mock__payload">
+            <span class="mock__payload-label">
+              <span>Hidden payload</span>
+              <span>encrypted</span>
+            </span>
+            SGX2·7c1a…9f04·gcm·tag-ok
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <div class="flex justify-center gap-6 text-sm text-gray-500 mb-10">
-    <span class="px-4 py-2 bg-white/60 backdrop-blur rounded-full shadow">
-      🔐 AES Encryption
-    </span>
-
-    <span class="px-4 py-2 bg-white/60 backdrop-blur rounded-full shadow">
-      🖼 Image Steganography
-    </span>
-
-    <span class="px-4 py-2 bg-white/60 backdrop-blur rounded-full shadow">
-      🔑 Password Protected
-    </span>
+<section class="section" id="features">
+  <div class="section__head">
+    <span class="eyebrow">Why StegApp</span>
+    <h2>Encryption is the lock. Steganography is the hiding place.</h2>
+    <p>
+      Encryption alone tells an observer that something secret exists. StegApp removes
+      that signal: the ciphertext lives inside the least-significant bits of an ordinary
+      photograph, where it is invisible to the eye.
+    </p>
   </div>
 
-  <div class="flex justify-center gap-6">
-    <a href="/encode" class="main-btn"> Encode Message </a>
+  <div class="grid-3">
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10.5" width="16" height="10" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/>
+        </svg>
+      </span>
+      <h3>Authenticated encryption</h3>
+      <p>
+        AES-256-GCM with a per-payload random salt and nonce. A wrong password and a
+        tampered image produce exactly the same, non-revealing error.
+      </p>
+    </article>
 
-    <a
-      href="/decode"
-      class="px-8 py-4 border border-indigo-600 text-indigo-600 rounded-xl hover:bg-indigo-50"
-    >
-      Decode Message
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17.5 8.2 9l4 6 3.1-4.2L21 17.5z"/><circle cx="16.4" cy="6.6" r="1.7"/>
+        </svg>
+      </span>
+      <h3>Invisible in the pixels</h3>
+      <p>
+        One bit per colour channel, scattered across the image rather than packed into
+        a corner. Visual quality is unchanged and the alpha channel is preserved.
+      </p>
+    </article>
+
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3.4 19.4 6v6c0 5-3.3 8.4-7.4 9.8C7.9 20.4 4.6 17 4.6 12V6z"/><path d="M9.2 12.1l2 2 3.7-4"/>
+        </svg>
+      </span>
+      <h3>Verified, byte for byte</h3>
+      <p>
+        Every recovered file carries a SHA-256 digest that is checked on the server.
+        You get the original bytes back — same name, same format, same content.
+      </p>
+    </article>
+
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16.4" r="3.4"/>
+        </svg>
+      </span>
+      <h3>Honest capacity numbers</h3>
+      <p>
+        The capacity meter counts the real encrypted size, including headers and the
+        authentication tag, before a single pixel is touched. No silent truncation.
+      </p>
+    </article>
+
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.4"/><path d="M12 7.4v4.8l3.2 1.9"/>
+        </svg>
+      </span>
+      <h3>Temporary by design</h3>
+      <p>
+        Generated images and recovered files are addressed by 256-bit random tokens and
+        removed automatically. Nothing is kept in a database.
+      </p>
+    </article>
+
+    <article class="feature">
+      <span class="feature__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 4.6h8.6a2 2 0 0 1 2 2v11.8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6.6a2 2 0 0 1 2-2z"/><path d="M9.4 12h5.2M9.4 15.4h3.4"/>
+        </svg>
+      </span>
+      <h3>Straightforward to explain</h3>
+      <p>
+        The interface states exactly which algorithm is used and what the limits are.
+        No vague claims about "military-grade" security.
+      </p>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="grid-2" style="align-items: start;">
+    <div>
+      <div class="section__head" style="margin-bottom: 1.8rem;">
+        <span class="eyebrow">The process</span>
+        <h2>Four steps from plaintext to a picture</h2>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline__item">
+          <span class="timeline__num" aria-hidden="true"></span>
+          <div class="timeline__body">
+            <h3>Choose a cover image</h3>
+            <p>Use one of the samples or upload a photo. Larger images hold more data — the capacity meter tells you exactly how much.</p>
+          </div>
+        </div>
+        <div class="timeline__item">
+          <span class="timeline__num" aria-hidden="true"></span>
+          <div class="timeline__body">
+            <h3>Add your secret and password</h3>
+            <p>A message or a file. The password is stretched with Argon2id and used to derive a one-time AES-256 key.</p>
+          </div>
+        </div>
+        <div class="timeline__item">
+          <span class="timeline__num" aria-hidden="true"></span>
+          <div class="timeline__body">
+            <h3>Encrypt, then embed</h3>
+            <p>The ciphertext is written into the least-significant bits and the result is saved as a lossless PNG.</p>
+          </div>
+        </div>
+        <div class="timeline__item">
+          <span class="timeline__num" aria-hidden="true"></span>
+          <div class="timeline__body">
+            <h3>Share, then decode</h3>
+            <p>Send the image and the password through separate channels. The recipient uploads it, enters the password, and the content is verified and restored.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card--pad">
+      <div class="card__head">
+        <span class="step-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M3 12h18"/>
+          </svg>
+        </span>
+        <div>
+          <h2 class="card__title">What changes in the image</h2>
+          <p class="card__sub">Only the last bit of some colour values.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr><th>Channel value</th><th>After embedding</th><th>Visible difference</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">184 <span class="dim">(1011 1000)</span></td><td class="mono">185 <span class="dim">(1011 1001)</span></td><td>None perceptible</td></tr>
+            <tr><td class="mono">97 <span class="dim">(0110 0001)</span></td><td class="mono">96 <span class="dim">(0110 0000)</span></td><td>None perceptible</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <hr class="divider">
+
+      <p class="muted" style="font-size:0.86rem;">
+        Because the change is one unit out of 256, it is invisible. It is also fragile by
+        design: re-saving the image as JPEG, resizing it, or cropping it destroys the
+        hidden bits. StegApp detects that and says so instead of returning broken data.
+      </p>
+
+      <a class="btn btn--subtle btn--sm" href="/how-it-works" style="margin-top:1rem;">
+        Read the technical details
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section__head">
+    <span class="eyebrow">Samples</span>
+    <h2>Start with a cover image that is ready to use</h2>
+    <p>These photographs are bundled with the app. Each one shows how much data it can hold.</p>
+  </div>
+
+  <div class="gallery">
+    {% for sample in samples %}
+    <a class="sample" href="/encode?sample={{ sample.name }}" style="text-decoration:none;">
+      <img src="{{ sample.url }}" alt="{{ sample.label }} cover image" loading="lazy" width="300" height="225">
+      <span class="sample__meta">
+        {{ sample.label }}
+        <span class="sample__cap">{{ sample.width }}×{{ sample.height }} · {{ (sample.capacity_bytes // 1024) }} KB capacity</span>
+      </span>
     </a>
+    {% endfor %}
   </div>
 </section>
 
-<!-- FEATURES -->
-
-<section class="py-24">
-
-<div class="grid md:grid-cols-2 gap-16 items-center">
-
-<!-- LEFT SIDE TEXT -->
-
-<div>
-
-<h2 class="text-3xl font-bold mb-6">
-
-How StegApp Works
-
-</h2>
-
-<p class="text-gray-600 mb-6">
-
-Your message is first encrypted using a password.
-Then it is invisibly embedded inside an image using steganography.
-
-The image looks completely normal — but it secretly contains your message.
-
-</p>
-
-<div class="space-y-4 text-gray-700">
-
-<div class="flex items-center gap-3">
-<span class="text-indigo-600 text-xl">🔐</span>
-AES Password Encryption
-</div>
-
-<div class="flex items-center gap-3">
-<span class="text-indigo-600 text-xl">🖼</span>
-Image Pixel Embedding
-</div>
-
-<div class="flex items-center gap-3">
-<span class="text-indigo-600 text-xl">🔑</span>
-Password Required to Decode
-</div>
-
-</div>
-
-</div>
-
-
-<!-- RIGHT SIDE VISUAL DEMO -->
-
-<div class="glass-card p-6 text-center">
-
-<img
-src="{{ url_for('static', filename='sample_images/sample1.png') }}"
-class="rounded-xl shadow-lg mb-6"
-/>
-
-<div class="bg-gray-100 rounded-lg p-4 text-sm text-gray-700">
-
-Hidden message example:
-
-<div class="mt-2 font-semibold text-indigo-600">
-"Meet at 8PM"
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-</section>
-
-<section class="text-center py-20">
-  <h2 class="text-3xl font-bold mb-6">Ready to hide your first secret?</h2>
-
-  <a href="/encode" class="main-btn"> Start Encoding </a>
+<section class="section">
+  <div class="cta-band">
+    <span class="chip chip--accent">No account · No tracking · No database</span>
+    <h2>Ready to hide your first secret?</h2>
+    <p>
+      Everything happens in a single request. Your password is used to derive a key in
+      memory and is never written to disk or to a log.
+    </p>
+    <div class="cluster" style="justify-content:center; margin-top:0.4rem;">
+      <a class="btn btn--primary" href="/encode">Encode a secret</a>
+      <a class="btn btn--ghost" href="/decode">I have an image to decode</a>
+    </div>
+  </div>
 </section>
 
 {% endblock %}

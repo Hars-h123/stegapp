@@ -1,104 +1,107 @@
+{% set nav_items = [
+  ('home', '/', 'Home'),
+  ('encode', '/encode', 'Encode'),
+  ('decode', '/decode', 'Decode'),
+  ('how', '/how-it-works', 'How it works'),
+  ('security', '/security', 'Security'),
+] -%}
 <!doctype html>
-<html lang="en">
-
+<html lang="en" data-theme="dark">
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0a0d12">
+  <meta name="description" content="StegApp hides encrypted messages and files inside ordinary images using AES-256-GCM encryption and LSB steganography.">
+  <meta name="robots" content="index, follow">
+  <title>{% block title %}StegApp — Encrypted steganography for images{% endblock %}</title>
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 
-<title>StegApp</title>
-
-<script>
-tailwind.config = {
-  darkMode: 'class',
-  theme:{
-    extend:{
-      fontFamily:{
-        sans:['"Helvetica Neue"', "Helvetica","Arial","sans-serif"]
-      }
-    }
-  }
-}
-</script>
-
-<script src="https://cdn.tailwindcss.com"></script>
-
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
-<!-- Apply saved theme BEFORE render to avoid flash -->
-<script>
-  (function(){
-    try {
-      if (localStorage.getItem('steg-dark') === '1') {
-        document.documentElement.classList.add('dark');
-      }
-    } catch(e){}
-  })();
-</script>
-
+  <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/common.js') }}" defer></script>
+  {% block head_extra %}{% endblock %}
 </head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
 
-<body class="min-h-screen text-gray-900 dark:text-gray-100">
-
-<!-- NAVBAR -->
-<nav class="sticky top-0 backdrop-blur bg-white/60 border-b border-gray-200 z-50">
-
-  <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-
-    <a href="/" class="text-xl font-bold text-indigo-600">StegApp 🔐</a>
-
-    <div class="flex items-center gap-6 text-sm font-medium">
-
-      <a href="/encode" class="hover:text-indigo-600 dark:hover:text-indigo-400">Encode</a>
-      <a href="/decode" class="hover:text-indigo-600 dark:hover:text-indigo-400">Decode</a>
-
-      <!-- Dark mode toggle -->
-      <button id="dark-toggle" title="Toggle dark mode" onclick="toggleDark()">
-        <span id="dark-icon">🌙</span>
-      </button>
-
-    </div>
-
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora__blob aurora__blob--one"></span>
+    <span class="aurora__blob aurora__blob--two"></span>
   </div>
 
-</nav>
+  <header class="site-header">
+    <div class="shell site-header__inner">
+      <a class="brand" href="/" aria-label="StegApp home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 3.5 27 8v7.4c0 6.6-4.4 11.2-11 13.1C9.4 26.6 5 22 5 15.4V8z"/>
+            <path d="M12.2 15.6l2.6 2.6 5-5.4"/>
+          </svg>
+        </span>
+        <span class="brand__text">Steg<span class="brand__accent">App</span></span>
+      </a>
 
+      <nav class="nav" aria-label="Primary">
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>
+          <span class="sr-only">Toggle navigation</span>
+          <span class="nav__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <ul class="nav__list" id="nav-menu">
+          {% for key, href, label in nav_items %}
+          <li>
+            <a class="nav__link{% if active == key %} is-active{% endif %}" href="{{ href }}"
+               {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
 
-<main class="max-w-6xl mx-auto px-6 py-16">
+      <div class="header-actions">
+        <button class="icon-btn" type="button" id="theme-toggle" aria-label="Switch colour theme" title="Switch colour theme">
+          <svg class="icon-btn__sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+          </svg>
+          <svg class="icon-btn__moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 14.4A8.4 8.4 0 1 1 9.6 4a6.9 6.9 0 0 0 10.4 10.4z"/>
+          </svg>
+        </button>
+        <a class="btn btn--primary btn--sm header-cta" href="/encode">Encode a secret</a>
+      </div>
+    </div>
+  </header>
 
-{% block content %}{% endblock %}
+  <main id="main" class="shell main">
+    {% block content %}{% endblock %}
+  </main>
 
-</main>
+  <footer class="site-footer">
+    <div class="shell site-footer__inner">
+      <div class="site-footer__brand">
+        <span class="brand__mark brand__mark--sm" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 3.5 27 8v7.4c0 6.6-4.4 11.2-11 13.1C9.4 26.6 5 22 5 15.4V8z"/>
+            <path d="M12.2 15.6l2.6 2.6 5-5.4"/>
+          </svg>
+        </span>
+        <div>
+          <p class="site-footer__title">StegApp <span class="muted">v{{ app_version }}</span></p>
+          <p class="site-footer__note">AES-256-GCM encryption · LSB steganography · lossless PNG output</p>
+        </div>
+      </div>
+      <ul class="site-footer__links">
+        <li><a href="/how-it-works">How it works</a></li>
+        <li><a href="/security">Security model</a></li>
+        <li><a href="/encode">Encode</a></li>
+        <li><a href="/decode">Decode</a></li>
+      </ul>
+      <p class="site-footer__legal">
+        Passwords are never transmitted to a database, logged, or stored. Generated files expire automatically.
+      </p>
+    </div>
+  </footer>
 
-
-<footer class="text-center text-sm py-10" style="color: var(--footer-text)">
-  Built with Flask • AES Encryption • LSB Steganography
-</footer>
-
-<script>
-  // ── Dark mode logic ────────────────────────────────────────────────────────
-  function applyDark(on) {
-    if (on) {
-      document.documentElement.classList.add('dark');
-      document.getElementById('dark-icon').textContent = '☀️';
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.getElementById('dark-icon').textContent = '🌙';
-    }
-  }
-
-  function toggleDark() {
-    const isDark = document.documentElement.classList.contains('dark');
-    applyDark(!isDark);
-    try { localStorage.setItem('steg-dark', isDark ? '0' : '1'); } catch(e){}
-  }
-
-  // Sync icon on load
-  (function(){
-    const isDark = document.documentElement.classList.contains('dark');
-    document.getElementById('dark-icon').textContent = isDark ? '☀️' : '🌙';
-  })();
-</script>
-
+  {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Link expired — StegApp{% endblock %}
+
+{% block content %}
+<div class="center-page">
+  <div>
+    <span class="center-page__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v4.8l3.2 1.9"/>
+      </svg>
+    </span>
+
+    <h1>This link has expired</h1>
+    <p>
+      Generated images and recovered files are kept only for a short time. This link is no
+      longer valid — it may have expired, or it may never have existed.
+    </p>
+
+    <div class="center-page__actions">
+      <a class="btn btn--primary" href="/encode">Encode a new secret</a>
+      <a class="btn btn--ghost" href="/decode">Decode an image</a>
+    </div>
+
+    <p class="field__hint" style="margin-top:1.5rem;">
+      If somebody shared an image with you, ask them to encode it again and send you a fresh link.
+    </p>
+  </div>
+</div>
+{% endblock %}

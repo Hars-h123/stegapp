@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Security model — StegApp{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="page-head__back" href="/">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back to home
+  </a>
+  <h1>Security model</h1>
+  <p>What StegApp protects, how it protects it, and what it explicitly does not do.</p>
+</div>
+
+<div class="prose">
+
+  <h2>Cryptography, stated precisely</h2>
+  <div class="table-wrap" style="margin:1.2rem 0;">
+    <table class="data">
+      <thead>
+        <tr><th>Property</th><th>Implementation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Cipher</td><td>AES-256-GCM (authenticated encryption with associated data)</td></tr>
+        <tr><td>Key derivation</td><td>Argon2id — 3 iterations, 32 MiB, 1 lane. Falls back to scrypt (N=2¹⁵, r=8, p=1) if Argon2 is unavailable</td></tr>
+        <tr><td>Salt</td><td>16 random bytes per payload, from <code>os.urandom</code></td></tr>
+        <tr><td>Nonce</td><td>12 random bytes per payload, never reused because each payload has a fresh key</td></tr>
+        <tr><td>Authentication tag</td><td>16 bytes, verified before any plaintext is released</td></tr>
+        <tr><td>Integrity of content</td><td>SHA-256 of the original bytes, stored inside the ciphertext and re-checked after decryption</td></tr>
+        <tr><td>Randomness</td><td>Operating-system CSPRNG only — no <code>Math.random</code>, no seeded PRNGs</td></tr>
+        <tr><td>Comparison</td><td>Constant-time digest comparison for integrity checks</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What is never done</h2>
+  <ul>
+    <li>No custom cryptographic primitive is implemented anywhere in this codebase.</li>
+    <li>Passwords are never logged, never echoed back in a response, never written to disk, and never placed in a URL, a cookie or a session.</li>
+    <li>No encryption key is hardcoded; every key is derived from the user's password and a fresh salt.</li>
+    <li>No nonce is reused, because no key is reused.</li>
+    <li>Hidden content is never written to a server log or an error trace.</li>
+    <li>Nothing is stored in a database. There is no user account and no server-side session to steal.</li>
+  </ul>
+
+  <h2>Upload hardening</h2>
+  <p>Everything submitted to the server is treated as hostile until proven otherwise:</p>
+  <ul>
+    <li><strong>Signature over claim.</strong> The browser's <code>Content-Type</code> and filename are ignored for validation. The file's real format is determined from its magic bytes, then confirmed by a full decode with Pillow.</li>
+    <li><strong>Byte ceilings enforced while reading.</strong> Uploads are streamed with a hard cap, so a forged <code>Content-Length</code> cannot force a huge allocation.</li>
+    <li><strong>Decompression-bomb limits.</strong> Pillow's pixel ceiling is lowered to a configurable maximum, and both side lengths are bounded.</li>
+    <li><strong>Filename sanitisation.</strong> Path separators, control characters and traversal sequences are stripped. User-supplied names never become filesystem paths — downloads use server-generated 256-bit tokens instead.</li>
+    <li><strong>Executable formats are refused</strong> as hidden content, so StegApp cannot be used as a malware courier.</li>
+    <li><strong>Declared lengths are untrusted.</strong> Every length field read from a payload is bounds-checked against the actual buffer before it is used.</li>
+  </ul>
+
+  <h2>Web application hardening</h2>
+  <div class="table-wrap" style="margin:1.2rem 0;">
+    <table class="data">
+      <thead><tr><th>Control</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Content-Security-Policy</td><td><code>default-src 'self'</code>, no inline scripts, no third-party origins, <code>object-src 'none'</code>, <code>frame-ancestors 'none'</code></td></tr>
+        <tr><td>Clickjacking</td><td><code>X-Frame-Options: DENY</code></td></tr>
+        <tr><td>MIME sniffing</td><td><code>X-Content-Type-Options: nosniff</code></td></tr>
+        <tr><td>Referrer leakage</td><td><code>Referrer-Policy: no-referrer</code> — download tokens never leak to third parties</td></tr>
+        <tr><td>Transport</td><td><code>Strict-Transport-Security</code> when served over HTTPS</td></tr>
+        <tr><td>Caching</td><td><code>Cache-Control: no-store</code> on every download, share page and API response</td></tr>
+        <tr><td>Cross-site writes</td><td>State-changing requests are refused when the Origin or Referer is not same-origin</td></tr>
+        <tr><td>Downloads</td><td>Recovered files are sent as attachments with a sandboxing CSP so nothing renders inside this origin</td></tr>
+        <tr><td>Rate limiting</td><td>Per-client sliding window on encode and decode endpoints</td></tr>
+        <tr><td>Error disclosure</td><td>Uniform, non-revealing messages; stack traces are never returned to the browser</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Temporary storage</h2>
+  <p>
+    Encoded images and recovered files are written to a temporary directory under a
+    filename made of 256 random bits. Records carry an expiry timestamp and are swept
+    automatically; a size cap evicts the oldest entries when the store is full.
+  </p>
+  <p>
+    On a platform with an ephemeral filesystem, these files exist only for the life of the
+    container. That is appropriate: a transfer link is meant to be collected immediately,
+    and the expiry is an upper bound rather than a promise of durability.
+  </p>
+
+  <h2>Explicitly out of scope</h2>
+  <ul>
+    <li><strong>Forensic steganalysis.</strong> Least-significant-bit embedding is statistically detectable by an analyst who knows what to look for and has many images to compare. StegApp conceals data from ordinary inspection, not from a dedicated adversary.</li>
+    <li><strong>Robustness to image processing.</strong> Re-compression, resizing and cropping destroy the payload. This is a property of the technique, and it is reported honestly rather than papered over.</li>
+    <li><strong>Password recovery.</strong> There is no reset, no hint, and no backdoor. If the password is lost, the content is gone.</li>
+    <li><strong>Endpoint compromise.</strong> If the device you type your password on is compromised, no server-side control can help.</li>
+    <li><strong>Legacy images.</strong> Images made with StegApp 1.x are still decoded for compatibility, but that old format used salted-less key derivation and is cryptographically weaker. Re-encode important content.</li>
+  </ul>
+
+  <div class="alert alert--warn" style="margin-top:2rem;">
+    <span class="alert__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.6v4.8M12 16.6v.2"/><path d="M12 3.4 21 19.6H3z"/></svg>
+    </span>
+    <div class="alert__body">
+      <p>
+        This is a self-hostable tool, not an audited secure messenger. If your threat model
+        includes a well-resourced adversary, prefer an audited end-to-end encrypted
+        messenger and treat StegApp as a transport trick rather than a guarantee.
+      </p>
+    </div>
+  </div>
+
+  <div class="cluster" style="margin-top:2rem;">
+    <a class="btn btn--primary" href="/encode">Encode a secret</a>
+    <a class="btn btn--ghost" href="/how-it-works">How the pipeline works</a>
+  </div>
+</div>
+{% endblock %}

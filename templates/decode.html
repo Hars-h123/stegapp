@@ -1,201 +1,250 @@
 {% extends "base.html" %}
+
+{% block title %}Decode an image — StegApp{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('static', filename='js/decode.js') }}" defer></script>
+{% endblock %}
+
 {% block content %}
 
-<div class="max-w-3xl mx-auto w-full">
+<div class="page-head">
+  <a class="page-head__back" href="/">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back to home
+  </a>
+  <h1>Decode a hidden secret</h1>
+  <p>
+    Upload an image created with StegApp and enter its password. The content is decrypted
+    in memory, its integrity is verified, and nothing is revealed unless the password is correct.
+  </p>
+</div>
 
-  <div class="glass-card p-6 sm:p-10">
+<div class="workspace">
+  <div class="workspace__main">
 
-    <div class="mb-6">
-      <a href="/" class="text-sm font-medium opacity-70 hover:opacity-100 transition">← Back</a>
-    </div>
-
-    <h2 class="text-3xl font-bold mb-10 text-center">Decode Hidden Content</h2>
-
-    <form id="decode-form" method="POST" action="/decode_action" enctype="multipart/form-data" class="space-y-8">
-
-      <!-- Upload Stego Image -->
-      <div>
-        <label class="block font-semibold mb-3">Upload Stego Image</label>
-        <div
-          id="drop-area"
-          class="border-2 border-dashed border-indigo-400 rounded-xl p-8 text-center cursor-pointer hover:bg-indigo-50 transition"
-        >
-          <input type="file" id="decodeImage" name="image" accept="image/png, image/jpeg" class="hidden" />
-          <p class="text-gray-600">Drag &amp; Drop your image here</p>
-          <p class="text-sm text-gray-400 mt-2">or click to browse files</p>
-          <p id="file-name" class="mt-3 text-sm text-indigo-600 font-medium"></p>
-        </div>
+    <!-- RESULT -->
+    <section id="decode-result" class="card card--pad result-screen hidden" aria-live="polite" hidden>
+      <div class="result-hero">
+        <span class="result-hero__icon" id="result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.6 12.4l4.6 4.6L19.4 6.8"/>
+          </svg>
+        </span>
+        <h2 id="result-title">Secret recovered</h2>
+        <p id="result-subtitle">Integrity verified.</p>
       </div>
 
-      <!-- Password -->
-      <div>
-        <label class="block font-semibold mb-2">Enter Decryption Password</label>
-        <div class="relative">
-          <input
-            type="password" name="password" id="decode-password" required
-            class="w-full border rounded-lg p-3 pr-12 focus:ring-2 focus:ring-indigo-400 outline-none"
-          />
-          <button type="button" id="toggle-password-btn"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
-            Show
+      <!-- text result -->
+      <div id="text-result" class="hidden">
+        <div class="cluster" style="justify-content:space-between; margin-bottom:0.6rem;">
+          <span class="chip chip--ok">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+            SHA-256 verified
+          </span>
+          <span class="chip" id="text-size">—</span>
+        </div>
+        <div class="recovered-text" id="decoded-message" tabindex="0" role="region"
+             aria-label="Recovered secret message"></div>
+        <div class="btn-row" style="margin-top:0.9rem;">
+          <button class="btn btn--subtle btn--sm" type="button" id="copy-text-btn" style="width:auto;">
+            Copy text
+          </button>
+          <button class="btn btn--ghost btn--sm" type="button" id="download-text-btn" style="width:auto;">
+            Save as .txt
           </button>
         </div>
       </div>
 
-      <div class="text-center">
-        <button type="submit" id="decode-btn"
-          class="px-8 py-3 rounded-lg font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
-          Decode
-        </button>
+      <!-- file result -->
+      <div id="file-result" class="hidden">
+        <div class="file-tile">
+          <span class="file-tile__icon" id="file-ext">FILE</span>
+          <div class="file-tile__body">
+            <div class="file-tile__name" id="file-name">—</div>
+            <div class="file-tile__meta" id="file-meta">—</div>
+          </div>
+        </div>
+
+        <ul class="meta-list" style="margin-top:1rem;">
+          <li><span>MIME type</span><b id="file-mime">—</b></li>
+          <li><span>SHA-256 of recovered file</span><b id="file-sha">—</b></li>
+          <li><span>Container format</span><b id="file-format">—</b></li>
+        </ul>
+
+        <div class="btn-row" style="margin-top:1rem;">
+          <a class="btn btn--primary" id="file-download" href="#" download>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.4 10.6 12 15.2l4.6-4.6M5 19.4h14"/></svg>
+            Download file
+          </a>
+          <button class="btn btn--ghost" type="button" id="decode-again">Decode another image</button>
+        </div>
+
+        <p class="field__hint" id="file-expiry" style="margin-top:0.7rem;"></p>
       </div>
 
-    </form>
-  </div>
-</div>
+      <div id="result-notice" class="alert alert--info hidden" style="margin-top:1rem;"></div>
+    </section>
 
-<!-- Loading Overlay -->
-<div id="processing-overlay"
-  class="fixed inset-0 hidden items-center justify-center z-50 bg-white/70 backdrop-blur-sm">
-  <div class="bg-white rounded-2xl shadow-2xl px-10 py-8 text-center w-[320px]">
-    <div class="text-indigo-600 text-lg font-semibold mb-3">Decoding image...</div>
-    <p class="text-gray-500 text-sm mb-4">Please wait. Do not refresh the page.</p>
-    <div class="w-6 h-6 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-  </div>
-</div>
-
-<!-- Result Modal -->
-<div id="result-modal"
-  class="fixed inset-0 hidden items-center justify-center z-50 bg-white/70 backdrop-blur-sm">
-  <div class="bg-white rounded-2xl shadow-2xl px-10 py-8 text-center w-[440px] max-w-full">
-
-    <h3 class="text-lg font-semibold text-indigo-600 mb-4">Decoded Content</h3>
-
-    <!-- Text result -->
-    <div id="text-result" class="hidden">
-      <div class="bg-gray-100 rounded-lg p-4 text-gray-800 break-words mb-6 text-left" id="decoded-message"></div>
-      <button onclick="copyDecodedText()"
-        class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg text-sm mb-4 hover:bg-indigo-200 transition">
-        📋 Copy Text
-      </button>
-    </div>
-
-    <!-- File result -->
-    <div id="file-result" class="hidden">
-      <div class="bg-green-50 border border-green-200 rounded-xl p-5 mb-5 text-left">
-        <p class="text-green-700 font-semibold text-sm mb-1">✅ File extracted successfully!</p>
-        <p class="text-gray-700 text-sm">Filename: <span id="decoded-filename" class="font-mono font-semibold"></span></p>
+    <!-- ERROR -->
+    <section id="decode-error" class="card card--pad result-screen hidden" aria-live="assertive" hidden>
+      <div class="result-hero">
+        <span class="result-hero__icon" aria-hidden="true" style="background:linear-gradient(135deg,var(--danger),#f59e0b); box-shadow:0 16px 36px -16px rgba(248,113,113,0.55);">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </span>
+        <h2>Could not decode this image</h2>
+        <p id="error-subtitle">The image and password do not match, or the hidden data is damaged.</p>
       </div>
-      <a id="file-download-btn"
-        class="inline-block px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition mb-4">
-        ⬇️ Download File
-      </a>
-    </div>
 
-    <!-- Error result -->
-    <div id="error-result" class="hidden">
-      <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-4 text-sm" id="error-message"></div>
-    </div>
+      <div class="alert alert--error" role="alert">
+        <span class="alert__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v5M12 16.2v.2"/></svg>
+        </span>
+        <div class="alert__body">
+          <p id="error-message">Something went wrong.</p>
+        </div>
+      </div>
 
-    <button id="close-modal-btn"
-      class="px-5 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
-      Close
-    </button>
+      <ul class="checklist" style="margin-top:1.1rem;">
+        <li>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+          Passwords are case-sensitive and whitespace matters.
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+          The image must be the exact PNG that was downloaded, not a screenshot.
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+          Messaging apps that compress images will destroy the hidden bits.
+        </li>
+      </ul>
+
+      <div class="btn-row" style="margin-top:1.2rem;">
+        <button class="btn btn--ghost" type="button" id="error-retry">Try again</button>
+      </div>
+    </section>
+
+    <!-- FORM -->
+    <section id="decode-form-card" class="card card--pad">
+      <form id="decode-form" novalidate autocomplete="off">
+
+        <div class="form-section">
+          <div class="card__head">
+            <span class="step-badge" aria-hidden="true">1</span>
+            <div>
+              <h2 class="card__title" id="decode-heading">Upload the encoded image</h2>
+              <p class="card__sub">Use the PNG that StegApp generated — not a resized or re-saved copy.</p>
+            </div>
+          </div>
+
+          <div class="dropzone" id="decode-dropzone" tabindex="0" role="button"
+               aria-label="Upload the encoded image">
+            <input type="file" name="image" id="decode-input"
+                   accept="image/png,image/jpeg,image/webp" aria-describedby="decode-help">
+            <span class="dropzone__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4"/><path d="M3.4 15.6 9 10.4l4.4 4.2 3-2.8 4.2 3.8"/></svg>
+            </span>
+            <span class="dropzone__title">Drop the image here, or <strong>browse</strong></span>
+            <span class="dropzone__meta" id="decode-help">PNG · JPEG · WebP · up to {{ max_cover_mb }} MB</span>
+          </div>
+
+          <div class="preview hidden" id="decode-preview" style="margin-top:0.9rem;">
+            <img id="decode-preview-img" alt="Preview of the uploaded image" width="640" height="360">
+            <span class="preview__badge" id="decode-preview-badge">—</span>
+            <button class="preview__clear" type="button" id="decode-clear"
+                    aria-label="Remove selected image">×</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="card__head">
+            <span class="step-badge" aria-hidden="true">2</span>
+            <div>
+              <h2 class="card__title">Enter the password</h2>
+              <p class="card__sub">The same password that was used when the image was created.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="decode-password">Password</label>
+            <div class="input-group">
+              <input class="input" type="password" name="password" id="decode-password"
+                     autocomplete="current-password" required>
+              <button class="input-group__btn" type="button" id="decode-password-toggle"
+                      aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button class="btn btn--primary btn--lg" type="submit" id="decode-btn">
+            <span id="decode-btn-label">Decode secret</span>
+          </button>
+          <span class="form-footer__note">Decryption happens in a single request.</span>
+        </div>
+
+        <div id="decode-form-error" class="alert alert--error hidden" style="margin-top:1rem;" role="alert">
+          <span class="alert__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v5M12 16.2v.2"/></svg>
+          </span>
+          <div class="alert__body"><p id="decode-form-error-text"></p></div>
+        </div>
+      </form>
+    </section>
   </div>
+
+  <aside class="workspace__aside" aria-label="Decoding guidance">
+    <div class="card card--pad stack">
+      <div>
+        <h2 class="card__title" style="margin-bottom:0.6rem;">What happens when you decode</h2>
+        <ul class="checklist">
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+            The frame header is located in the image's least-significant bits.
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+            A key is derived from your password and the payload's own salt.
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+            The GCM tag is verified <em>before</em> any content is shown.
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.4l4.4 4.4L19 6.8"/></svg>
+            A SHA-256 digest confirms the file is byte-for-byte intact.
+          </li>
+        </ul>
+      </div>
+
+      <hr class="divider" style="margin:0;">
+
+      <div class="alert alert--warn">
+        <span class="alert__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.6v4.8M12 16.6v.2"/><path d="M12 3.4 21 19.6H3z"/></svg>
+        </span>
+        <div class="alert__body">
+          <p style="font-size:0.82rem;">
+            Images sent through WhatsApp, Telegram, Instagram or email are usually re-compressed.
+            Transfer the PNG as a <strong>file</strong>, not as a photo.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="card__title" style="font-size:0.92rem; margin-bottom:0.5rem;">Older images</h3>
+        <p class="muted" style="font-size:0.82rem; margin:0;">
+          Images created before StegApp 2.0 still decode. They will be labelled
+          <span class="chip" style="font-size:0.68rem;">legacy</span> in the result.
+        </p>
+      </div>
+    </div>
+  </aside>
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-  const form      = document.getElementById("decode-form");
-  const overlay   = document.getElementById("processing-overlay");
-  const modal     = document.getElementById("result-modal");
-  const closeBtn  = document.getElementById("close-modal-btn");
-  const passInput = document.getElementById("decode-password");
-  const toggleBtn = document.getElementById("toggle-password-btn");
-  const dropArea  = document.getElementById("drop-area");
-  const fileInput = document.getElementById("decodeImage");
-  const fileLabel = document.getElementById("file-name");
-
-  /* Show/Hide password */
-  toggleBtn.addEventListener("click", function () {
-    if (passInput.type === "password") { passInput.type = "text";     toggleBtn.textContent = "Hide"; }
-    else                               { passInput.type = "password"; toggleBtn.textContent = "Show"; }
-  });
-
-  /* Drag & Drop */
-  dropArea.addEventListener("click", () => fileInput.click());
-  dropArea.addEventListener("dragover",  (e) => { e.preventDefault(); dropArea.classList.add("bg-indigo-100"); });
-  dropArea.addEventListener("dragleave", ()  => dropArea.classList.remove("bg-indigo-100"));
-  dropArea.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropArea.classList.remove("bg-indigo-100");
-    fileInput.files = e.dataTransfer.files;
-    updateLabel();
-  });
-  fileInput.addEventListener("change", updateLabel);
-  function updateLabel() {
-    fileLabel.textContent = fileInput.files.length > 0 ? "Selected: " + fileInput.files[0].name : "";
-  }
-
-  /* Form submit */
-  form.addEventListener("submit", async function (e) {
-    e.preventDefault();
-
-    overlay.classList.remove("hidden");
-    overlay.classList.add("flex");
-
-    // Reset modal panels
-    ["text-result","file-result","error-result"].forEach(id =>
-      document.getElementById(id).classList.add("hidden")
-    );
-
-    try {
-      const res  = await fetch(form.action, { method: "POST", body: new FormData(form) });
-      const data = await res.json();
-
-      overlay.classList.add("hidden");
-      overlay.classList.remove("flex");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-
-      if (!res.ok || data.error) {
-        document.getElementById("error-result").classList.remove("hidden");
-        document.getElementById("error-message").textContent = "❌ " + (data.error || "Unknown error");
-        return;
-      }
-
-      if (data.type === "file") {
-        document.getElementById("file-result").classList.remove("hidden");
-        document.getElementById("decoded-filename").textContent = data.filename;
-        document.getElementById("file-download-btn").href = "/download_decoded/" + data.dl_path;
-        document.getElementById("file-download-btn").download = data.filename;
-
-      } else {
-        document.getElementById("text-result").classList.remove("hidden");
-        document.getElementById("decoded-message").textContent = data.message;
-      }
-
-    } catch (err) {
-      overlay.classList.add("hidden");
-      overlay.classList.remove("flex");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      document.getElementById("error-result").classList.remove("hidden");
-      document.getElementById("error-message").textContent = "❌ Something went wrong.";
-    }
-  });
-
-  closeBtn.addEventListener("click", function () {
-    modal.classList.add("hidden");
-    modal.classList.remove("flex");
-  });
-
-});
-
-function copyDecodedText() {
-  const text = document.getElementById("decoded-message").textContent;
-  navigator.clipboard.writeText(text).then(() => alert("Copied!")).catch(() => {});
-}
-</script>
+{% include "_overlay.html" with context %}
 
 {% endblock %}

@@ -1,33 +1,74 @@
 {% extends "base.html" %}
 
+{% block title %}Your encoded image — StegApp{% endblock %}
+
 {% block content %}
 
-<div class="max-w-3xl mx-auto mt-24">
-
-<div class="glass-card p-12 text-center">
-
-<h2 class="text-3xl font-bold mb-6">
-📦 Your Image Is Ready
-</h2>
-
-<p class="text-gray-600 mb-10">
-Your file has been prepared successfully.
-Click the button below to download it.
-</p>
-
-<img
-src="/download/{{filename}}"
-class="mx-auto rounded-xl shadow-lg mb-10 w-96"
-/>
-
-<a
-href="/download/{{filename}}"
-class="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
-Download Image
-</a>
-
+<div class="page-head">
+  <h1>Your encoded image</h1>
+  <p>Download it now, then send the password through a different channel.</p>
 </div>
 
+<div class="workspace">
+  <div class="workspace__main">
+    <div class="card card--pad result-screen">
+      <div class="result-hero">
+        <span class="result-hero__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.6 12.4l4.6 4.6L19.4 6.8"/>
+          </svg>
+        </span>
+        <h2>Someone shared a StegApp image with you</h2>
+        <p>It contains encrypted content. You need the password to read it.</p>
+      </div>
+
+      <div class="preview" style="margin-bottom:1.1rem;">
+        <img src="/download/{{ token }}?inline=1" alt="Encoded image ready to download" width="640" height="360">
+        <span class="preview__badge">PNG · {{ (artifact.size / 1024)|round(0, 'floor')|int }} KB</span>
+      </div>
+
+      <div class="btn-row">
+        <a class="btn btn--primary" href="/download/{{ token }}" download="stegapp-image.png">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.4 10.6 12 15.2l4.6-4.6M5 19.4h14"/></svg>
+          Download image
+        </a>
+        <a class="btn btn--ghost" href="/decode">Decode it now</a>
+      </div>
+
+      <p class="field__hint" style="margin-top:0.9rem;">
+        This link expires in about {{ expires_in }} seconds. Download the image before then.
+      </p>
+    </div>
+  </div>
+
+  <aside class="workspace__aside">
+    <div class="card card--pad stack">
+      <div>
+        <h2 class="card__title" style="margin-bottom:0.5rem;">How to open it</h2>
+        <ol class="checklist" style="counter-reset: none;">
+          <li>Download the PNG to your device.</li>
+          <li>Open <a href="/decode">Decode</a> and upload that file.</li>
+          <li>Enter the password you were given separately.</li>
+        </ol>
+      </div>
+      <hr class="divider" style="margin:0;">
+      <div class="alert alert--warn">
+        <span class="alert__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.6v4.8M12 16.6v.2"/><path d="M12 3.4 21 19.6H3z"/></svg>
+        </span>
+        <div class="alert__body">
+          <p style="font-size:0.82rem;">Do not re-save, resize or screenshot this image.
+          Re-compression destroys the hidden data.</p>
+        </div>
+      </div>
+      <div>
+        <p class="field__hint" style="margin:0;">Scan to open on a phone</p>
+        <div class="qr-frame" style="margin-top:0.6rem; width:max-content;">
+          <img src="/qr/{{ token }}.svg" alt="QR code linking to this page" width="128" height="128">
+        </div>
+      </div>
+    </div>
+  </aside>
 </div>
 
 {% endblock %}

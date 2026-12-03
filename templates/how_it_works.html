@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}How it works — StegApp{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="page-head__back" href="/">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back to home
+  </a>
+  <h1>How StegApp works</h1>
+  <p>The exact pipeline, from a plaintext byte to a pixel, and back again.</p>
+</div>
+
+<div class="prose">
+  <h2>1. The payload is framed</h2>
+  <p>
+    Your content is packed into a small binary record before encryption:
+    a kind byte (text or file), the original filename, the detected MIME type,
+    the uncompressed length, and a <strong>SHA-256 digest of the original bytes</strong>.
+    Compression is applied only when it makes the record strictly smaller, and a flag
+    records that decision so the decoder never has to guess.
+  </p>
+  <p>
+    Because the filename and MIME type live <em>inside</em> the encrypted record, someone
+    who only has the image cannot learn what kind of document is hidden in it.
+  </p>
+
+  <h2>2. A fresh key is derived for every payload</h2>
+  <p>
+    A 16-byte salt is generated with the operating system's cryptographic random source
+    and stretched with <strong>Argon2id</strong> (time cost 3, 32 MiB memory, parallelism 1)
+    to produce a 256-bit key. Where Argon2id cannot be installed, the same container format
+    falls back to <strong>scrypt</strong> (N=2<sup>15</sup>, r=8, p=1), and the algorithm
+    identifier travels inside the payload so the decoder knows which to use.
+  </p>
+  <p>
+    Deriving a brand-new key per payload means no key is ever reused. That structurally
+    removes nonce/key-reuse risk, which is the most common fatal mistake in homemade
+    AES-GCM implementations.
+  </p>
+
+  <h2>3. The payload is encrypted with AES-256-GCM</h2>
+  <p>
+    A 12-byte random nonce is generated, and the container header — magic bytes, KDF
+    identifier, KDF parameters, salt and nonce — is supplied as <em>additional
+    authenticated data</em>. GCM then produces the ciphertext plus a 16-byte authentication
+    tag.
+  </p>
+  <p>
+    Authenticating the header matters: an attacker who flips a bit in the salt, the
+    nonce, or a cost parameter will be rejected rather than silently guiding decryption
+    into a weak configuration.
+  </p>
+
+  <h2>4. The bits are scattered through the image</h2>
+  <p>
+    The encrypted container is prefixed with a 10-byte frame header
+    (<code>SGF2</code>, version, flags, length) and written one bit at a time into the least
+    significant bit of each colour channel.
+  </p>
+  <p>
+    The header occupies the first 80 channels in order, so the decoder can find it
+    without any key. The payload bits are then placed by a <strong>seeded walk</strong>:
+    a stride that is coprime with the number of available channels steps through every
+    position exactly once. The seed is derived from the frame header itself with CRC-32, so
+    it costs zero extra capacity and the decoder recomputes it for free.
+  </p>
+  <p>Two consequences follow from this design:</p>
+  <ul>
+    <li>Modifications are spread over the whole image instead of clustering in the top-left corner.</li>
+    <li>Naively reading the first <em>N</em> least-significant bits with a generic tool yields garbage, not your payload.</li>
+  </ul>
+
+  <h2>5. Why the output is always PNG</h2>
+  <p>
+    JPEG and WebP are lossy: they discard precisely the low-order information the payload
+    lives in. StegApp therefore always writes a lossless PNG. If anyone later re-saves the
+    image through a lossy pipeline, the payload no longer authenticates, and decoding fails
+    with an explicit error instead of returning damaged content.
+  </p>
+
+  <h2>6. Decoding verifies before it reveals</h2>
+  <ol>
+    <li>Read the frame header from the first 80 channels. No payload? Say so plainly.</li>
+    <li>Recompute the walk seed and extract exactly the declared number of bits.</li>
+    <li>Parse the container header and rebuild the key from your password and the stored salt.</li>
+    <li>Verify the GCM tag. <strong>Nothing is decrypted and released before this succeeds.</strong></li>
+    <li>Check the inner length and the SHA-256 digest of the recovered bytes.</li>
+    <li>Only then return the text or write the file to temporary storage.</li>
+  </ol>
+  <p>
+    A wrong password and a tampered payload produce an identical message, because
+    distinguishing them would tell an attacker whether they guessed the password correctly.
+  </p>
+
+  <h2>Capacity, precisely</h2>
+  <p>
+    Capacity is <code>(width × height × 3 − 80) ÷ 8</code> bytes. The interface shows the
+    projected encrypted size <em>before</em> you encode, using the real overhead of your
+    filename and MIME type, so a payload that does not fit is rejected in the browser and
+    again on the server.
+  </p>
+
+  <div class="table-wrap" style="margin:1.5rem 0;">
+    <table class="data">
+      <thead>
+        <tr><th>Cover image</th><th>Pixels</th><th>Raw capacity</th><th>Typical use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>800 × 600</td><td>480 000</td><td>≈ 180 KB</td><td>A few pages of text</td></tr>
+        <tr><td>1500 × 996</td><td>1 494 000</td><td>≈ 560 KB</td><td>A PDF or a short audio clip</td></tr>
+        <tr><td>1920 × 1080</td><td>2 073 600</td><td>≈ 777 KB</td><td>A small ZIP archive</td></tr>
+        <tr><td>4000 × 3000</td><td>12 000 000</td><td>≈ 4.5 MB</td><td>A short video or large document</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Known limits</h2>
+  <ul>
+    <li><strong>Not robust against image processing.</strong> This is fragile, high-capacity steganography: any re-encoding destroys it. That is a deliberate trade-off, and the decoder tells you when it happens.</li>
+    <li><strong>Statistical detectability.</strong> A determined analyst comparing many images can detect that least-significant bits have been modified. StegApp hides the data from casual inspection, not from forensic steganalysis.</li>
+    <li><strong>Password strength is the real boundary.</strong> Argon2id makes offline guessing expensive, but a weak password is still guessable.</li>
+    <li><strong>Temporary storage is ephemeral.</strong> Download links point at server-side files that expire. Save the PNG to your own device.</li>
+  </ul>
+
+  <div class="cluster" style="margin-top:2rem;">
+    <a class="btn btn--primary" href="/encode">Try it now</a>
+    <a class="btn btn--ghost" href="/security">Read the security model</a>
+  </div>
+</div>
+{% endblock %}

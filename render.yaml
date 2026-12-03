@@ -1,0 +1,24 @@
+# Render blueprint: deploy with "New > Blueprint" and point it at this repo.
+services:
+  - type: web
+    name: stegapp
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn "app:app" --worker-class gthread --workers 2 --threads 4 --timeout 120 --graceful-timeout 30 --max-requests 400 --max-requests-jitter 80 --access-logfile - --error-logfile - --log-level info
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: STEGAPP_ENV
+        value: production
+      - key: STEGAPP_SECURE_COOKIES
+        value: "1"
+      - key: STEGAPP_SECRET_KEY
+        generateValue: true
+      - key: STEGAPP_ARTIFACT_TTL
+        value: "3600"
+      - key: STEGAPP_LOG_LEVEL
+        value: INFO

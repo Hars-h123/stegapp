@@ -1,0 +1,9 @@
+{# Shared blocking-progress overlay. Real, indeterminate; steps are driven by fetch lifecycle. #}
+<div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+  <div class="overlay__panel">
+    <p class="overlay__title" id="overlay-title">Working…</p>
+    <p class="overlay__sub" id="overlay-sub">Please keep this tab open.</p>
+    <div class="progress" aria-hidden="true"></div>
+    <ul class="overlay__steps" id="overlay-steps" aria-hidden="true"></ul>
+  </div>
+</div>
